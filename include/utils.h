@@ -31,3 +31,13 @@ constexpr Feedback unpackFeedback(uint8_t fb) {
 }
 
 uint8_t score(uint16_t guess, uint16_t secret);
+
+inline const std::array<std::array<uint8_t, NUM_CODES>, NUM_CODES> scoreLookup = [] {
+  std::array<std::array<uint8_t, NUM_CODES>, NUM_CODES> scoreLookup;
+  for (uint16_t guess = 0; guess < NUM_CODES; ++guess) {
+    for (uint16_t secret = 0; secret < NUM_CODES; ++secret) {
+      scoreLookup[guess][secret] = score(guess, secret);
+    }
+  }
+  return scoreLookup;
+}();
