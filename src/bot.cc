@@ -1,4 +1,7 @@
 #include <algorithm>
+#include <stdexcept>
+#include <random>
+#include <limits>
 
 #include "bot.h"
 
@@ -12,19 +15,57 @@ void Bot::calculateBuckets() {
   }
 }
 
-void Bot::findBestGuessMinMax() {
+void Bot::findBestGuess() {
   calculateBuckets();
-  uint16_t bestGuess = NUM_CODES;
-  uint16_t bestScore = NUM_CODES;
+
+  std::array<bool, NUM_CODES> isPossible{};
+  for (uint16_t s : m_possibleSecrets) isPossible[s] = true;
+
+  Score bestScore = { std::numeric_limits<int>::max(), std::numeric_limits<int>::max(), false };
+  float previousFeedback = 0.0;
+  std::vector<uint16_t> bestGuesses;
   for (int guess = 0; guess < NUM_CODES; ++guess) {
-    const auto maxIter = std::max_element(m_buckets[guess].begin(), m_buckets[guess].end());
-    const uint16_t maxValue = *maxIter;
-    if (maxValue < bestScore && maxValue != 0) {
-      bestScore = maxValue;
-      bestGuess = guess;
+    const Score score = scoreGuess(guess, isPossible[guess]);
+    if (better(score, bestScore)) {
+      bestScore = score;
+      bestGuesses.clear();
+    }
+    if (equal(score, bestScore)) {
+      bestGuesses.push_back(guess);
     }
   }
-  m_currentGuess = bestGuess;
+  if (bestGuesses.empty()) {
+    throw std::runtime_error("findBestGuessMinMax(): bestGuesses is empty");
+  }
+  m_currentGuess = drawRandom(bestGuesses);
+}
+
+Bot::Score Bot::scoreGuess(uint16_t guess, bool inPossibleSecrets) {
+  const std::array<uint16_t, NUM_BUCKETS>& guessBuckets = m_buckets[guess];
+  const auto maxIter = std::max_element(guessBuckets.begin(), guessBuckets.end());
+  const uint16_t minMax = *maxIter;
+  int sumSquare = 0;
+  for (uint16_t entries : m_buckets[guess]) {
+    sumSquare += entries * entries;
+  }
+  return { minMax, sumSquare, inPossibleSecrets };
+}
+
+bool Bot::better(const Bot::Score& a, const Bot::Score& b) {
+  if (a.minMax != b.minMax) return a.minMax < b.minMax;
+  if (a.sumSquare != b.sumSquare) return a.sumSquare < b.sumSquare;
+  return a.inPossibleSecrets && !b.inPossibleSecrets;
+}
+
+bool Bot::equal(const Bot::Score& a, const Bot::Score& b) {
+  return (a.minMax == b.minMax) && (a.sumSquare == b.sumSquare) && (a.inPossibleSecrets == b.inPossibleSecrets);
+}
+
+uint16_t Bot::drawRandom(const std::vector<uint16_t>& vector)
+{
+    static std::mt19937 rng(std::random_device{}());
+    std::uniform_int_distribution<size_t> dist(0, vector.size() - 1);
+    return vector[dist(rng)];
 }
 
 void Bot::updatePossibleSecrets() {
@@ -39,7 +80,16 @@ void Bot::updatePossibleSecrets() {
 }
 
 uint16_t Bot::getGuess() {
-  findBestGuessMinMax();
+  if (m_possibleSecrets.size() == NUM_CODES) {
+    m_currentGuess = encode(2, 2, 4, 4);
+    return m_currentGuess;
+  }
+  if (m_possibleSecrets.size() == 1) {
+    return m_possibleSecrets[0];
+  } else if (m_possibleSecrets.empty()) {
+    throw std::runtime_error("getGuess(): possibleSecrets is empty");
+  }
+  findBestGuess();
   return m_currentGuess;
 }
 

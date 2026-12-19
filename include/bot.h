@@ -9,6 +9,12 @@
 
 class Bot {
   public:
+    struct Score {
+      int minMax;
+      int sumSquare;
+      bool inPossibleSecrets;
+    };
+
     Bot() : m_possibleSecrets(NUM_CODES) {
       std::iota(m_possibleSecrets.begin(), m_possibleSecrets.end(), 0);
     }
@@ -19,7 +25,11 @@ class Bot {
   private:
     void updatePossibleSecrets();
     void calculateBuckets();
-    void findBestGuessMinMax();
+    void findBestGuess();
+    Score scoreGuess(uint16_t guess, bool inPossibleSecrets);
+    bool better(const Score& a, const Score& b);
+    bool equal(const Score& a, const Score& b);
+    uint16_t drawRandom(const std::vector<uint16_t>& v);
 
     uint16_t m_currentGuess;
     uint8_t m_currentFeedback;

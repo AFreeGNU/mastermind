@@ -12,9 +12,6 @@ class Mastermind {
     uint16_t getSecret() { return m_secret; };
     uint8_t getFeedback(uint16_t guess);
 
-    void printSecret();
-    void printFeedback(Feedback feedback);
-
   private:
     uint16_t m_secret;
 };

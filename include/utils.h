@@ -1,11 +1,12 @@
 #include <cstdint>
 #include <array>
+#include <cmath>
 
 #pragma once
 
 constexpr int NUM_COLORS = 6;
 constexpr int NUM_PEGS = 4;
-constexpr int NUM_CODES = 1296;
+constexpr int NUM_CODES = std::pow(NUM_COLORS, NUM_PEGS);
 constexpr int NUM_BUCKETS = 25;
 
 constexpr uint16_t encode(int p0, int p1, int p2, int p3) {
